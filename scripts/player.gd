@@ -14,6 +14,7 @@ var camera: Camera3D
 var hud: CanvasLayer
 
 func _ready() -> void:
+	add_to_group("player")
 	var shape := CapsuleShape3D.new()
 	shape.radius = 0.42
 	shape.height = 1.8
@@ -39,6 +40,26 @@ func _ready() -> void:
 	camera.look_at(Vector3(0, 0.8, 0))
 	camera_pivot.add_child(camera)
 	camera.current = true
+
+var move_touch_id := -1
+
+func _input(event: InputEvent) -> void:
+	var screen_size := get_viewport().get_visible_rect().size
+	if event is InputEventScreenTouch:
+		if event.pressed and event.position.x < screen_size.x * 0.42 and event.position.y > screen_size.y * 0.48:
+			move_touch_id = event.index
+			_update_touch_move(event.position, screen_size)
+		elif not event.pressed and event.index == move_touch_id:
+			move_touch_id = -1
+			mobile_move = Vector2.ZERO
+	elif event is InputEventScreenDrag:
+		if event.index == move_touch_id:
+			_update_touch_move(event.position, screen_size)
+
+func _update_touch_move(pos: Vector2, screen_size: Vector2) -> void:
+	var center := Vector2(115, screen_size.y - 145)
+	var delta := (pos - center) / 88.0
+	mobile_move = Vector2(clamp(delta.x, -1.0, 1.0), clamp(delta.y, -1.0, 1.0))
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
