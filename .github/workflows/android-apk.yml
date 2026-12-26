@@ -1,0 +1,26 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  export-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Export Android APK with Godot
+        uses: firebelley/godot-export@v6
+        with:
+          godot-version: 4.3.0
+          exportable: true
+          presets: Android
+          archive: false
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZONE-09-Android
+          path: '**/*.apk'
+          if-no-files-found: error
