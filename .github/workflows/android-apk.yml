@@ -22,6 +22,8 @@ jobs:
           packages: platform-tools
       - name: Install Android packages
         run: sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+      - name: Accept Android SDK licenses
+        run: yes | sdkmanager --licenses || true
       - name: Configure Godot Android paths
         run: |
           mkdir -p "$HOME/.config/godot"
@@ -31,6 +33,15 @@ jobs:
           export/android/android_sdk_path = "$ANDROID_HOME"
           export/android/java_sdk_path = "$JAVA_HOME"
           EOF
+      - name: Verify Android toolchain
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          echo "JAVA_HOME=$JAVA_HOME"
+          test -d "$ANDROID_HOME/platform-tools"
+          test -d "$ANDROID_HOME/platforms/android-34"
+      - name: Import Godot project
+        run: |
+          "$HOME/.local/share/godot/godot_executable/Godot_v4.3-stable_linux.x86_64" --headless --editor --path . --import --quit
       - name: Export Android APK with Godot
         uses: firebelley/godot-export@v5.0.0
         with:
