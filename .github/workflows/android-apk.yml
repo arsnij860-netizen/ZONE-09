@@ -46,6 +46,13 @@ jobs:
           EOF
       - name: Import Godot project
         run: /tmp/godot/Godot_v4.3-stable_linux.x86_64 --headless --editor --path . --quit
+      - name: Create temporary debug signing key
+        run: |
+          PASS="$(openssl rand -hex 16)"
+          keytool -genkeypair -v -keystore "$RUNNER_TEMP/zone09-debug.keystore" -storepass "$PASS" -alias androiddebugkey -keypass "$PASS" -dname "CN=ZONE09 Debug,O=ZONE09,C=US" -keyalg RSA -keysize 2048 -validity 10000
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$RUNNER_TEMP/zone09-debug.keystore" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=$PASS" >> "$GITHUB_ENV"
       - name: Export Android APK
         run: |
           mkdir -p build
