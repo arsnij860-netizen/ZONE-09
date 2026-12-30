@@ -18,23 +18,19 @@ jobs:
           java-version: 17
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
-        with:
-          packages: platform-tools
       - name: Install Android SDK packages
         run: |
           yes | sdkmanager --licenses
-          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+          sdkmanager "cmdline-tools;latest" "platform-tools" "platforms;android-34" "build-tools;34.0.0" "ndk;23.2.8568313"
       - name: Install Godot 4.3 and export templates
         run: |
           wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip -O /tmp/godot.zip
           unzip -q /tmp/godot.zip -d /tmp/godot
           chmod +x /tmp/godot/Godot_v4.3-stable_linux.x86_64
-          mkdir -p "$HOME/.local/share/godot"
-          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz -O /tmp/templates.tpz
-          unzip -q /tmp/templates.tpz -d "$HOME/.local/share/godot"
           mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable"
-          mv "$HOME/.local/share/godot/templates/"* "$HOME/.local/share/godot/export_templates/4.3.stable/"
-          rmdir "$HOME/.local/share/godot/templates"
+          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz -O /tmp/templates.tpz
+          unzip -q /tmp/templates.tpz -d /tmp/godot-templates
+          cp -a /tmp/godot-templates/templates/. "$HOME/.local/share/godot/export_templates/4.3.stable/"
       - name: Configure Godot Android paths
         run: |
           mkdir -p "$HOME/.config/godot"
@@ -44,8 +40,12 @@ jobs:
           export/android/android_sdk_path = "$ANDROID_HOME"
           export/android/java_sdk_path = "$JAVA_HOME"
           EOF
+          test -x "$ANDROID_HOME/platform-tools/adb"
+          test -f "$ANDROID_HOME/platforms/android-34/android.jar"
+          test -x "$JAVA_HOME/bin/java"
+          test -f "$HOME/.local/share/godot/export_templates/4.3.stable/android_debug.apk"
       - name: Import Godot project
-        run: /tmp/godot/Godot_v4.3-stable_linux.x86_64 --headless --editor --path . --quit
+        run: /tmp/godot/Godot_v4.3-stable_linux.x86_64 --headless --editor --path . --quit --verbose
       - name: Create temporary debug signing key
         run: |
           PASS="$(openssl rand -hex 16)"
@@ -57,6 +57,7 @@ jobs:
         run: |
           mkdir -p build
           /tmp/godot/Godot_v4.3-stable_linux.x86_64 --headless --path . --export-debug Android build/ZONE-09.apk --verbose
+          test -s build/ZONE-09.apk
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
